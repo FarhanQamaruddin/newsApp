@@ -17,7 +17,12 @@ const News = (props) => {
 
     const updateNews = async () => {
         props.setProgress(10);
-       const url = `https://gnews.io/api/v4/top-headlines?category=${props.category}&lang=en&max=${props.pageSize}&apikey=${props.apiKey}`;
+        const isLocalhost = window.location.hostname === "localhost";
+
+        const url = isLocalhost
+            ? `https://gnews.io/api/v4/top-headlines?category=${props.category}&lang=en&max=${props.pageSize}&apikey=${props.apiKey}`
+            : `/api/news?category=${props.category}&max=${props.pageSize}`;
+        //    const url = `https://gnews.io/api/v4/top-headlines?category=${props.category}&lang=en&max=${props.pageSize}&apikey=${props.apiKey}`;
         setLoading(true);
         setError(null);
         setPage(1);
@@ -55,7 +60,11 @@ const News = (props) => {
         }
 
         const nextPage = page + 1;
-        const url = `https://gnews.io/api/v4/top-headlines?category=${props.category}&lang=en&max=${props.pageSize}&apikey=${props.apiKey}`;
+        const isLocalhost = window.location.hostname === "localhost";
+
+        const url = isLocalhost
+            ? `https://gnews.io/api/v4/top-headlines?category=${props.category}&lang=en&max=${props.pageSize}&apikey=${props.apiKey}`
+            : `/api/news?category=${props.category}&max=${props.pageSize}`;
 
         let data = await fetch(url);
         let parsedData = await data.json();
