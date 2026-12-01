@@ -17,7 +17,7 @@ const News = (props) => {
 
     const updateNews = async () => {
         props.setProgress(10);
-        const url = `https://newsapi.org/v2/top-headlines?category=${props.category}&apiKey=${props.apiKey}&page=1&pageSize=${props.pageSize}`;
+       const url = `https://gnews.io/api/v4/top-headlines?category=${props.category}&lang=en&max=${props.pageSize}&apikey=${props.apiKey}`;
         setLoading(true);
         setError(null);
         setPage(1);
@@ -55,7 +55,7 @@ const News = (props) => {
         }
 
         const nextPage = page + 1;
-        const url = `https://newsapi.org/v2/top-headlines?category=${props.category}&apiKey=${props.apiKey}&page=${nextPage}&pageSize=${props.pageSize}`;
+        const url = `https://gnews.io/api/v4/top-headlines?category=${props.category}&lang=en&max=${props.pageSize}&apikey=${props.apiKey}`;
 
         let data = await fetch(url);
         let parsedData = await data.json();

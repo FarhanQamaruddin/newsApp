@@ -8,7 +8,7 @@ import LoadingBar from "react-top-loading-bar";
 
 const App = () => {
   const pageSize = 8;
-  const apiKey = import.meta.env.VITE_APP_NEWS_API_KEY;
+  const apiKey = import.meta.env.VITE_GNEWS_API_KEY;
 
   const [progress, setProgress] = useState(0);
 
