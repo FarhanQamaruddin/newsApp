@@ -1,35 +1,48 @@
 import React, { useEffect, useState } from 'react';
 import NewsItem from './NewsItem';
-import Spinner from './spinner';
+import Spinner from './Spinner';
 import PropTypes from 'prop-types';
-import InfiniteScroll from "react-infinite-scroll-component";
+import InfiniteScroll from 'react-infinite-scroll-component';
 
 const News = (props) => {
     const [articles, setArticles] = useState([]);
     const [loading, setLoading] = useState(true);
     const [page, setPage] = useState(1);
     const [totalResults, setTotalResults] = useState(0);
+    const [error, setError] = useState(null);
 
     const capitalizeFirstLetter = (string) => {
         return string.charAt(0).toUpperCase() + string.slice(1);
-    }
+    };
 
     const updateNews = async () => {
         props.setProgress(10);
         const url = `https://newsapi.org/v2/top-headlines?category=${props.category}&apiKey=${props.apiKey}&page=1&pageSize=${props.pageSize}`;
         setLoading(true);
+        setError(null);
         setPage(1);
 
-        let data = await fetch(url);
-        props.setProgress(30);
-        let parsedData = await data.json();
+        try {
+            let data = await fetch(url);
+            props.setProgress(30);
+            let parsedData = await data.json();
 
-        props.setProgress(70);
-        setArticles(parsedData.articles || []);
-        setTotalResults(parsedData.totalResults || 0);
-        setLoading(false);
-        props.setProgress(100);
-    }
+            if (parsedData.status === 'error') {
+                throw new Error(parsedData.message || 'Could not load news.');
+            }
+
+            props.setProgress(70);
+            setArticles(parsedData.articles || []);
+            setTotalResults(parsedData.totalResults || 0);
+        } catch (err) {
+            setError(err.message || 'Something went wrong.');
+            setArticles([]);
+            setTotalResults(0);
+        } finally {
+            setLoading(false);
+            props.setProgress(100);
+        }
+    };
 
     useEffect(() => {
         document.title = `${capitalizeFirstLetter(props.category)} - MonkeyNews`;
@@ -59,54 +72,97 @@ const News = (props) => {
         setPage(nextPage);
     };
 
+    const showSkeleton = loading && articles.length === 0;
+    const showEmpty = !loading && !error && articles.length === 0;
+
     return (
         <>
-            <h2 className="text-center" style={{ margin: '45px 0px', marginTop: '90px' }}>
-                MonkeyNews - Top {capitalizeFirstLetter(props.category)} Headlines
-            </h2>
-            {loading && <Spinner />}
-            <InfiniteScroll
-                dataLength={articles.length}
-                next={fetchMoreData}
-                hasMore={articles.length < totalResults}
-                loader={<Spinner />}
-            >
-                <div className="container my-3">
-                    <div className="row g-4 justify-content-center">
-                        {articles && articles.map((element, index) => {
-                            return (
-                                <div
-                                    className="col-lg-4 col-md-3 d-flex align-items-stretch"
-                                    key={`${element.url}-${index}`}
-                                >
-                                    <NewsItem
-                                        title={element.title ? element.title.slice(0, 45) : ""}
-                                        description={element.description ? element.description.slice(0, 88) : ""}
-                                        imgUrl={element.urlToImage}
-                                        newsUrl={element.url}
-                                        author={element.author}
-                                        date={element.publishedAt}
-                                        source={element.source ? element.source.name : "Unknown"}
-                                    />
+            <header className="section-header container">
+                <p className="section-header__eyebrow">Live headlines · United States</p>
+                <h1 className="section-header__title">
+                    MonkeyNews - Top {capitalizeFirstLetter(props.category)} Headlines
+                </h1>
+            </header>
+
+            <main className="news-page container">
+                {showSkeleton && (
+                    <div className="news-grid" aria-busy="true" aria-label="Loading articles">
+                        {Array.from({ length: props.pageSize }).map((_, index) => (
+                            <div className="skeleton-card" key={`skeleton-${index}`} aria-hidden="true">
+                                <div className="skeleton skeleton--media" />
+                                <div className="skeleton-card__body">
+                                    <div className="skeleton skeleton--line" />
+                                    <div className="skeleton skeleton--line skeleton--short" />
+                                    <div className="skeleton skeleton--text" />
+                                    <div className="skeleton skeleton--text" />
+                                    <div className="skeleton skeleton--btn" />
                                 </div>
-                            )
-                        })}
+                            </div>
+                        ))}
                     </div>
-                </div>
-            </InfiniteScroll>
+                )}
+
+                {error && (
+                    <div className="state-message state-message--error" role="alert">
+                        <h2 className="state-message__title">Couldn't load headlines</h2>
+                        <p>{error}</p>
+                        <button type="button" className="btn btn--primary" onClick={updateNews}>
+                            Try again
+                        </button>
+                    </div>
+                )}
+
+                {showEmpty && (
+                    <div className="state-message">
+                        <h2 className="state-message__title">No headlines right now</h2>
+                        <p>Check back in a little while for fresh {props.category} news.</p>
+                    </div>
+                )}
+
+                {!showSkeleton && !error && articles.length > 0 && (
+                    <InfiniteScroll
+                        dataLength={articles.length}
+                        next={fetchMoreData}
+                        hasMore={articles.length < totalResults}
+                        loader={<Spinner />}
+                        endMessage={<p className="end-message">You're all caught up ✓</p>}
+                    >
+                        <div className="news-grid">
+                            {articles.map((element, index) => {
+                                return (
+                                    <div
+                                        className="news-grid__item"
+                                        key={`${element.url}-${index}`}
+                                    >
+                                        <NewsItem
+                                            title={element.title || ''}
+                                            description={element.description || ''}
+                                            imgUrl={element.urlToImage}
+                                            newsUrl={element.url}
+                                            author={element.author}
+                                            date={element.publishedAt}
+                                            source={element.source ? element.source.name : 'Unknown'}
+                                        />
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </InfiniteScroll>
+                )}
+            </main>
         </>
-    )
-}
+    );
+};
 
 News.defaultProps = {
     pageSize: 8,
-    category: 'general'
-}
+    category: 'general',
+};
 
 News.propTypes = {
     pageSize: PropTypes.number,
     category: PropTypes.string,
-    setProgress: PropTypes.func.isRequired
-}
+    setProgress: PropTypes.func.isRequired,
+};
 
 export default News;
