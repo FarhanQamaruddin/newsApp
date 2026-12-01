@@ -146,7 +146,7 @@ const News = (props) => {
                                         <NewsItem
                                             title={element.title || ''}
                                             description={element.description || ''}
-                                            imgUrl={element.urlToImage}
+                                            imgUrl={element.image || element.urlToImage}
                                             newsUrl={element.url}
                                             author={element.author}
                                             date={element.publishedAt}
